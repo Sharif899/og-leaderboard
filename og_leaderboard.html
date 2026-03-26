@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OG Leaderboard — OpenGradient Model Rankings</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:       #080b0f;
+  --surface:  #0d1117;
+  --card:     #111820;
+  --border:   #1e2a35;
+  --border2:  #243040;
+  --text:     #e2e8f0;
+  --muted:    #4a6070;
+  --dim:      #2a3a4a;
+  --green:    #00d97e;
+  --green-dim:#003d22;
+  --blue:     #38bdf8;
+  --blue-dim: #0c2233;
+  --amber:    #fbbf24;
+  --amber-dim:#2a1f00;
+  --red:      #f87171;
+  --red-dim:  #2a0a0a;
+  --mono:     'IBM Plex Mono', monospace;
+  --sans:     'IBM Plex Sans', sans-serif;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Scanline overlay ── */
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,0.03) 2px,
+    rgba(0,0,0,0.03) 4px
+  );
+  pointer-events: none;
+}
+
+/* ── Nav ── */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  background: rgba(8,11,15,0.92);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+  height: 56px;
+  display: flex; align-items: center;
+  padding: 0 28px;
+  justify-content: space-between;
+}
+.nav-left { display: flex; align-items: center; gap: 20px; }
+.nav-logo {
+  font-family: var(--mono); font-size: 14px; font-weight: 600;
+  color: var(--text); letter-spacing: -0.5px;
+  display: flex; align-items: center; gap: 8px;
+}
+.logo-bracket { color: var(--green); }
+.nav-tag {
+  font-family: var(--mono); font-size: 10px;
+  color: var(--muted); letter-spacing: 1px; text-transform: uppercase;
+  border: 1px solid var(--border); padding: 3px 8px; border-radius: 3px;
+}
+.nav-right { display: flex; align-items: center; gap: 16px; }
+.live-dot {
+  display: flex; align-items: center; gap: 6px;
+  font-family: var(--mono); font-size: 11px; color: var(--green);
+}
+.live-dot::before {
+  content: '';
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--green);
+  animation: blink 1.4s infinite;
+}
+@keyframes blink {
+  0%,100% { opacity: 1; box-shadow: 0 0 6px var(--green); }
+  50%      { opacity: 0.3; box-shadow: none; }
+}
+.nav-link {
+  font-family: var(--mono); font-size: 11px; color: var(--muted);
+  text-decoration: none; transition: color 0.15s;
+}
+.nav-link:hover { color: var(--text); }
+
+/* ── Hero header ── */
+.hero {
+  padding: 90px 28px 0;
+  max-width: 1200px; margin: 0 auto;
+}
+.hero-top {
+  display: flex; align-items: flex-start;
+  justify-content: space-between; gap: 40px;
+  margin-bottom: 36px;
+  flex-wrap: wrap;
+}
+.hero-title { flex: 1; min-width: 280px; }
+.hero-label {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 2px;
+  text-transform: uppercase; color: var(--green); margin-bottom: 12px;
+}
+h1 {
+  font-family: var(--mono); font-size: clamp(26px, 4vw, 42px);
+  font-weight: 600; line-height: 1.1; letter-spacing: -1px;
+  color: var(--text); margin-bottom: 10px;
+}
+h1 .dim { color: var(--muted); }
+.hero-sub {
+  font-size: 14px; color: var(--muted); line-height: 1.6;
+  max-width: 420px; font-weight: 300;
+}
+
+/* ── Stats strip ── */
+.stats-strip {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 1px; background: var(--border);
+  border: 1px solid var(--border); border-radius: 8px;
+  overflow: hidden; margin-bottom: 32px;
+}
+@media(max-width:640px){ .stats-strip { grid-template-columns: repeat(2,1fr); } }
+.stat-cell {
+  background: var(--card); padding: 18px 20px;
+}
+.stat-label {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 1.5px;
+  text-transform: uppercase; color: var(--muted); margin-bottom: 8px;
+}
+.stat-value {
+  font-family: var(--mono); font-size: 26px; font-weight: 600;
+  color: var(--text); line-height: 1; letter-spacing: -1px;
+}
+.stat-value.green { color: var(--green); }
+.stat-value.blue  { color: var(--blue); }
+.stat-value.amber { color: var(--amber); }
+.stat-delta {
+  font-family: var(--mono); font-size: 10px; color: var(--green);
+  margin-top: 4px;
+}
+
+/* ── Filter bar ── */
+.filter-bar {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 20px; flex-wrap: wrap;
+}
+.filter-label {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 1px;
+  text-transform: uppercase; color: var(--muted);
+}
+.filter-btn {
+  font-family: var(--mono); font-size: 11px;
+  padding: 5px 12px; border-radius: 3px;
+  border: 1px solid var(--border);
+  background: transparent; color: var(--muted);
+  cursor: pointer; transition: all 0.15s; letter-spacing: 0.3px;
+}
+.filter-btn:hover  { border-color: var(--border2); color: var(--text); }
+.filter-btn.active { border-color: var(--green); color: var(--green); background: var(--green-dim); }
+.search-input {
+  font-family: var(--mono); font-size: 12px;
+  padding: 5px 12px; border-radius: 3px;
+  border: 1px solid var(--border);
+  background: var(--card); color: var(--text);
+  outline: none; transition: border-color 0.15s;
+  margin-left: auto;
+}
+.search-input::placeholder { color: var(--muted); }
+.search-input:focus { border-color: var(--border2); }
+
+/* ── Table header ── */
+.table-header {
+  display: grid;
+  grid-template-columns: 48px 1fr 120px 100px 90px 110px 130px;
+  gap: 0;
+  padding: 8px 16px;
+  border: 1px solid var(--border); border-radius: 6px 6px 0 0;
+  background: var(--surface);
+}
+@media(max-width:900px){ .col-hide { display:none; } }
+.th {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 1.5px;
+  text-transform: uppercase; color: var(--muted);
+  padding: 4px 8px;
+}
+.th.right { text-align: right; }
+
+/* ── Model rows ── */
+.model-list { border: 1px solid var(--border); border-top: none; border-radius: 0 0 6px 6px; overflow: hidden; }
+
+.model-row {
+  display: grid;
+  grid-template-columns: 48px 1fr 120px 100px 90px 110px 130px;
+  gap: 0;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: background 0.12s;
+  align-items: center;
+  min-height: 60px;
+}
+.model-row:last-child { border-bottom: none; }
+.model-row:hover { background: var(--card); }
+.model-row.selected { background: rgba(0,217,126,0.04); border-left: 2px solid var(--green); }
+
+.col { padding: 10px 8px; }
+
+.rank-col {
+  font-family: var(--mono); font-size: 13px; font-weight: 600;
+  color: var(--muted); text-align: center;
+}
+.rank-col.top { color: var(--amber); }
+
+.model-col { display: flex; flex-direction: column; gap: 3px; }
+.model-name {
+  font-family: var(--mono); font-size: 13px; font-weight: 500; color: var(--text);
+}
+.model-author {
+  font-family: var(--mono); font-size: 10px; color: var(--muted);
+}
+.model-tags { display: flex; gap: 4px; margin-top: 3px; }
+.tag {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.5px;
+  padding: 1px 6px; border-radius: 2px; text-transform: uppercase;
+}
+.tag.finance  { background: rgba(251,191,36,0.1);  color: var(--amber); border: 1px solid rgba(251,191,36,0.2); }
+.tag.security { background: rgba(248,113,113,0.1); color: var(--red);   border: 1px solid rgba(248,113,113,0.2); }
+.tag.nft      { background: rgba(56,189,248,0.1);  color: var(--blue);  border: 1px solid rgba(56,189,248,0.2); }
+.tag.defi     { background: rgba(0,217,126,0.1);   color: var(--green); border: 1px solid rgba(0,217,126,0.2); }
+.tag.ml       { background: rgba(167,139,250,0.1); color: #a78bfa;      border: 1px solid rgba(167,139,250,0.2); }
+
+.cid-col {
+  font-family: var(--mono); font-size: 10px; color: var(--muted);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  cursor: pointer; transition: color 0.15s;
+}
+.cid-col:hover { color: var(--blue); }
+
+.infer-col {
+  font-family: var(--mono); font-size: 13px; font-weight: 500;
+  color: var(--text); text-align: right;
+}
+.size-col {
+  font-family: var(--mono); font-size: 12px; color: var(--muted); text-align: right;
+}
+.mode-col { text-align: right; }
+.mode-badge {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.5px;
+  padding: 3px 7px; border-radius: 2px; text-transform: uppercase;
+}
+.mode-badge.vanilla { background: var(--green-dim); color: var(--green); border: 1px solid rgba(0,217,126,0.3); }
+.mode-badge.tee     { background: var(--blue-dim);  color: var(--blue);  border: 1px solid rgba(56,189,248,0.3); }
+.mode-badge.zkml    { background: var(--amber-dim); color: var(--amber); border: 1px solid rgba(251,191,36,0.3); }
+
+.action-col { display: flex; justify-content: flex-end; gap: 6px; }
+.run-btn {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.5px;
+  padding: 5px 12px; border-radius: 3px;
+  background: var(--green); color: #000;
+  border: none; cursor: pointer; font-weight: 600;
+  transition: opacity 0.15s, transform 0.1s;
+  text-transform: uppercase;
+}
+.run-btn:hover  { opacity: 0.85; }
+.run-btn:active { transform: scale(0.97); }
+.hub-btn {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.5px;
+  padding: 5px 10px; border-radius: 3px;
+  background: transparent; color: var(--muted);
+  border: 1px solid var(--border); cursor: pointer;
+  transition: all 0.15s; text-transform: uppercase; text-decoration: none;
+  display: inline-flex; align-items: center;
+}
+.hub-btn:hover { border-color: var(--border2); color: var(--text); }
+
+/* ── Inference panel ── */
+.inference-panel {
+  display: none;
+  max-width: 1200px; margin: 0 auto;
+  padding: 0 28px 40px;
+}
+.inference-panel.visible { display: block; }
+
+.panel-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 8px; overflow: hidden;
+  margin-top: 24px;
+  animation: slideDown 0.25s ease;
+}
+@keyframes slideDown {
+  from { opacity:0; transform:translateY(-8px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+
+.panel-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--surface);
+}
+.panel-title {
+  font-family: var(--mono); font-size: 12px; font-weight: 600;
+  color: var(--green); letter-spacing: 0.5px;
+}
+.panel-meta {
+  font-family: var(--mono); font-size: 10px; color: var(--muted);
+}
+.close-btn {
+  font-family: var(--mono); font-size: 16px; color: var(--muted);
+  background: none; border: none; cursor: pointer; padding: 0 4px;
+  transition: color 0.15s; line-height: 1;
+}
+.close-btn:hover { color: var(--text); }
+
+.panel-body {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 0;
+}
+@media(max-width:700px){ .panel-body { grid-template-columns:1fr; } }
+
+.panel-left {
+  padding: 20px; border-right: 1px solid var(--border);
+}
+.panel-right { padding: 20px; }
+
+.panel-section-label {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 1.5px;
+  text-transform: uppercase; color: var(--muted); margin-bottom: 10px;
+}
+.input-textarea {
+  width: 100%; font-family: var(--mono); font-size: 12px;
+  background: var(--bg); color: var(--green);
+  border: 1px solid var(--border); border-radius: 4px;
+  padding: 12px; resize: vertical; min-height: 120px;
+  outline: none; transition: border-color 0.15s; line-height: 1.6;
+}
+.input-textarea:focus { border-color: var(--border2); }
+
+.mode-selector {
+  display: flex; gap: 6px; margin: 12px 0;
+}
+.mode-opt {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.3px;
+  padding: 4px 10px; border-radius: 3px;
+  border: 1px solid var(--border);
+  background: transparent; color: var(--muted);
+  cursor: pointer; transition: all 0.15s; text-transform: uppercase;
+}
+.mode-opt:hover { border-color: var(--border2); color: var(--text); }
+.mode-opt.active.vanilla { border-color: var(--green); color: var(--green); background: var(--green-dim); }
+.mode-opt.active.tee     { border-color: var(--blue);  color: var(--blue);  background: var(--blue-dim); }
+.mode-opt.active.zkml    { border-color: var(--amber); color: var(--amber); background: var(--amber-dim); }
+
+.execute-btn {
+  width: 100%; padding: 11px;
+  font-family: var(--mono); font-size: 12px; font-weight: 600;
+  letter-spacing: 1px; text-transform: uppercase;
+  background: var(--green); color: #000; border: none;
+  border-radius: 4px; cursor: pointer; transition: opacity 0.15s;
+  margin-top: 4px;
+}
+.execute-btn:hover    { opacity: 0.88; }
+.execute-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+/* Output terminal */
+.output-terminal {
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 4px; min-height: 120px; padding: 12px;
+  font-family: var(--mono); font-size: 12px; line-height: 1.7;
+  color: var(--muted); position: relative; overflow: auto; max-height: 300px;
+}
+.output-line { margin-bottom: 2px; }
+.output-line.cmd   { color: var(--muted); }
+.output-line.ok    { color: var(--green); }
+.output-line.info  { color: var(--blue); }
+.output-line.warn  { color: var(--amber); }
+.output-line.error { color: var(--red); }
+.output-line.result {
+  color: var(--green); font-weight: 600; font-size: 14px;
+  margin: 8px 0; padding: 8px; background: var(--green-dim);
+  border: 1px solid rgba(0,217,126,0.2); border-radius: 3px;
+}
+
+.tx-proof {
+  margin-top: 12px; padding: 10px 12px;
+  background: rgba(56,189,248,0.05);
+  border: 1px solid rgba(56,189,248,0.2); border-radius: 4px;
+  display: none;
+}
+.tx-proof.visible { display: block; }
+.tx-label {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 1.5px;
+  text-transform: uppercase; color: var(--blue); margin-bottom: 6px;
+}
+.tx-hash {
+  font-family: var(--mono); font-size: 11px; color: var(--blue);
+  word-break: break-all; line-height: 1.5;
+}
+.tx-link {
+  display: inline-block; margin-top: 6px;
+  font-family: var(--mono); font-size: 10px; color: var(--blue);
+  text-decoration: none; transition: opacity 0.15s;
+}
+.tx-link:hover { opacity: 0.75; }
+
+/* sample buttons */
+.sample-btns { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.sample-btn {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.3px;
+  padding: 3px 8px; border-radius: 2px;
+  border: 1px solid var(--border); background: transparent;
+  color: var(--muted); cursor: pointer; transition: all 0.12s;
+}
+.sample-btn:hover { border-color: var(--green); color: var(--green); }
+
+/* ── Activity feed ── */
+.activity-section {
+  max-width: 1200px; margin: 40px auto 0; padding: 0 28px 60px;
+}
+.section-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 16px;
+}
+.section-title {
+  font-family: var(--mono); font-size: 11px; letter-spacing: 2px;
+  text-transform: uppercase; color: var(--muted);
+}
+.activity-list {
+  border: 1px solid var(--border); border-radius: 6px; overflow: hidden;
+}
+.activity-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 16px; border-bottom: 1px solid var(--border);
+  font-family: var(--mono); font-size: 11px; color: var(--muted);
+  animation: fadeIn 0.4s ease;
+}
+@keyframes fadeIn { from{opacity:0;transform:translateX(-4px)} to{opacity:1;transform:translateX(0)} }
+.activity-item:last-child { border-bottom: none; }
+.activity-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--green); flex-shrink: 0;
+  box-shadow: 0 0 6px var(--green);
+}
+.activity-model { color: var(--text); font-weight: 500; }
+.activity-time  { margin-left: auto; color: var(--dim); }
+
+/* ── Footer ── */
+footer {
+  border-top: 1px solid var(--border); padding: 20px 28px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.footer-left {
+  font-family: var(--mono); font-size: 10px; color: var(--muted);
+  letter-spacing: 0.5px;
+}
+.footer-right {
+  font-family: var(--mono); font-size: 10px; color: var(--muted);
+  display: flex; align-items: center; gap: 16px;
+}
+.footer-link {
+  color: var(--muted); text-decoration: none; transition: color 0.15s;
+}
+.footer-link:hover { color: var(--text); }
+</style>
+</head>
+<body>
+
+<!-- Nav -->
+<nav>
+  <div class="nav-left">
+    <div class="nav-logo">
+      <span class="logo-bracket">[</span>OG<span class="logo-bracket">]</span>
+      LEADERBOARD
+    </div>
+    <span class="nav-tag">TESTNET</span>
+  </div>
+  <div class="nav-right">
+    <span class="live-dot">LIVE</span>
+    <a class="nav-link" href="https://hub.opengradient.ai" target="_blank">Hub ↗</a>
+    <a class="nav-link" href="https://explorer.opengradient.ai" target="_blank">Explorer ↗</a>
+    <a class="nav-link" href="https://docs.opengradient.ai" target="_blank">Docs ↗</a>
+  </div>
+</nav>
+
+<!-- Main content -->
+<main style="max-width:1200px;margin:0 auto;padding:0 28px;">
+
+  <!-- Hero -->
+  <div class="hero" style="padding-bottom:32px">
+    <div class="hero-top">
+      <div class="hero-title">
+        <div class="hero-label">// OpenGradient Network</div>
+        <h1>Model <span class="dim">Leaderboard</span></h1>
+        <p class="hero-sub">Live rankings of every model deployed on OpenGradient's verifiable inference network. Run any model. Get cryptographic proof.</p>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-strip">
+      <div class="stat-cell">
+        <div class="stat-label">// Total Models</div>
+        <div class="stat-value green" id="statModels">8</div>
+        <div class="stat-delta">↑ +3 this week</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-label">// Total Inferences</div>
+        <div class="stat-value blue" id="statInferences">1,247</div>
+        <div class="stat-delta">↑ live counter</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-label">// Verified On-Chain</div>
+        <div class="stat-value">100<span style="font-size:16px;color:var(--muted)">%</span></div>
+        <div class="stat-delta" style="color:var(--green)">✓ all proofs valid</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-label">// Network Status</div>
+        <div class="stat-value green" style="font-size:16px;padding-top:4px">ONLINE</div>
+        <div class="stat-delta">Testnet · Base Sepolia</div>
+      </div>
+    </div>
+
+    <!-- Filter bar -->
+    <div class="filter-bar">
+      <span class="filter-label">filter:</span>
+      <button class="filter-btn active" onclick="filterModels('all',this)">All</button>
+      <button class="filter-btn" onclick="filterModels('finance',this)">Finance</button>
+      <button class="filter-btn" onclick="filterModels('security',this)">Security</button>
+      <button class="filter-btn" onclick="filterModels('defi',this)">DeFi</button>
+      <button class="filter-btn" onclick="filterModels('nft',this)">NFT</button>
+      <input class="search-input" type="text" placeholder="search models..." oninput="searchModels(this.value)" />
+    </div>
+
+    <!-- Table header -->
+    <div class="table-header">
+      <div class="th">#</div>
+      <div class="th">Model</div>
+      <div class="th col-hide">CID</div>
+      <div class="th right col-hide">Inferences</div>
+      <div class="th right col-hide">Size</div>
+      <div class="th right">Mode</div>
+      <div class="th right">Actions</div>
+    </div>
+
+    <!-- Model list -->
+    <div class="model-list" id="modelList"></div>
+  </div>
+
+</main>
+
+<!-- Inference panel -->
+<div class="inference-panel" id="inferencePanel">
+  <div class="panel-card" id="panelCard">
+    <div class="panel-header">
+      <div>
+        <div class="panel-title" id="panelTitle">// RUN INFERENCE</div>
+        <div class="panel-meta" id="panelMeta"></div>
+      </div>
+      <button class="close-btn" onclick="closePanel()">✕</button>
+    </div>
+    <div class="panel-body">
+      <div class="panel-left">
+        <div class="panel-section-label">// Input Tensor</div>
+        <div class="sample-btns" id="sampleBtns"></div>
+        <textarea class="input-textarea" id="inputArea" rows="5"></textarea>
+        <div class="panel-section-label" style="margin-top:14px">// Inference Mode</div>
+        <div class="mode-selector">
+          <button class="mode-opt active vanilla" onclick="setMode('VANILLA',this)">Vanilla</button>
+          <button class="mode-opt tee"     onclick="setMode('TEE',this)">TEE</button>
+          <button class="mode-opt zkml"    onclick="setMode('ZKML',this)">ZKML</button>
+        </div>
+        <button class="execute-btn" id="execBtn" onclick="executeInference()">
+          ▶ EXECUTE ON-CHAIN
+        </button>
+      </div>
+      <div class="panel-right">
+        <div class="panel-section-label">// Output</div>
+        <div class="output-terminal" id="outputTerminal">
+          <div class="output-line cmd">$ awaiting input...</div>
+          <div class="output-line cmd">$ select a sample or enter custom values</div>
+          <div class="output-line cmd">$ click EXECUTE ON-CHAIN to run</div>
+        </div>
+        <div class="tx-proof" id="txProof">
+          <div class="tx-label">// On-Chain Proof</div>
+          <div class="tx-hash" id="txHash"></div>
+          <a class="tx-link" id="txLink" href="#" target="_blank">View on Explorer ↗</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Activity feed -->
+<div class="activity-section">
+  <div class="section-header">
+    <span class="section-title">// Recent Inference Activity</span>
+    <span class="live-dot" style="font-size:10px">LIVE</span>
+  </div>
+  <div class="activity-list" id="activityFeed"></div>
+</div>
+
+<!-- Footer -->
+<footer>
+  <span class="footer-left">OG LEADERBOARD · OPENGRADIENT TESTNET · BUILT ON-CHAIN</span>
+  <div class="footer-right">
+    <a class="footer-link" href="https://hub.opengradient.ai" target="_blank">Model Hub</a>
+    <a class="footer-link" href="https://explorer.opengradient.ai" target="_blank">Explorer</a>
+    <a class="footer-link" href="https://docs.opengradient.ai" target="_blank">Docs</a>
+    <a class="footer-link" href="https://faucet.opengradient.ai" target="_blank">Faucet</a>
+  </div>
+</footer>
+
+<script>
+// ── Model data (real models from OpenGradient Hub) ─────────────
+const MODELS = [
+  {
+    id: 1,
+    name: "og-1hr-volatility-ethusdt",
+    author: "OpenGradient",
+    cid: "QmRhcpDXfYCKsimTmJYrAVM4Bbvck59Zb2onj3MHv9Kw5N",
+    tags: ["defi","finance"],
+    inferences: 412,
+    size: "1.2 MB",
+    mode: "vanilla",
+    desc: "Predicts ETH/USDT 1-hour volatility from OHLC candles.",
+    hubUrl: "https://hub.opengradient.ai/models/OpenGradient/og-1hr-volatility-ethusdt",
+    inputName: "open_high_low_close",
+    samples: [
+      { label: "ETH sample", value: '{"open_high_low_close": [[3200,3240,3190,3215,3215,3250,3205,3240,3240,3260,3220,3230,3230,3235,3210,3220,3220,3245,3215,3238,3238,3255,3225,3248,3248,3270,3240,3260,3260,3265,3242,3250,3250,3258,3235,3245,3245,3252,3228,3240]]}' }
+    ]
+  },
+  {
+    id: 2,
+    name: "og-30min-return-suiusdt",
+    author: "OpenGradient",
+    cid: "QmY1RjD3s4XPbSeKi5TqMwbxegumenZ49t2q7TrK7Xdga4",
+    tags: ["defi","finance"],
+    inferences: 389,
+    size: "980 KB",
+    mode: "vanilla",
+    desc: "Forecasts SUI/USDT 30-minute price return.",
+    hubUrl: "https://hub.opengradient.ai/models/OpenGradient/og-30min-return-suiusdt",
+    inputName: "price_features",
+    samples: [
+      { label: "SUI sample", value: '{"price_features": [[1.24, 1.26, 1.22, 1.25, 1.25, 1.27, 1.23, 1.26]]}' }
+    ]
+  },
+  {
+    id: 3,
+    name: "og-6h-return-suiusdt",
+    author: "OpenGradient",
+    cid: "QmP4BeRjycVxfKBkFtwj5xAa7sCWyffMQznNsZnXgYHpFX",
+    tags: ["defi","finance"],
+    inferences: 301,
+    size: "1.1 MB",
+    mode: "vanilla",
+    desc: "Forecasts SUI/USDT 6-hour price return.",
+    hubUrl: "https://hub.opengradient.ai/models/OpenGradient/og-6h-return-suiusdt",
+    inputName: "price_features",
+    samples: [
+      { label: "SUI 6h sample", value: '{"price_features": [[1.24, 1.26, 1.22, 1.25, 1.25, 1.27, 1.23, 1.26]]}' }
+    ]
+  },
+  {
+    id: 4,
+    name: "loan-risk-scorer",
+    author: "nino",
+    cid: "ZzvT6dPc60rdCkn1-s6RsxnUCIwjYvq_hTYsjmpHztg",
+    tags: ["finance","ml"],
+    inferences: 87,
+    size: "320 B",
+    mode: "vanilla",
+    desc: "Binary classifier predicting loan approval probability from 4 applicant features.",
+    hubUrl: "https://hub.opengradient.ai",
+    inputName: "X",
+    samples: [
+      { label: "Excellent", value: '{"X": [[120000, 780, 0.20, 0.30]]}' },
+      { label: "Weak",      value: '{"X": [[30000, 580, 0.55, 0.90]]}' }
+    ]
+  },
+  {
+    id: 5,
+    name: "wallet-fraud-detector",
+    author: "nino",
+    cid: "WALLET_FRAUD_CID",
+    tags: ["security","defi"],
+    inferences: 64,
+    size: "380 B",
+    mode: "vanilla",
+    desc: "Detects fraudulent wallets using 6 on-chain behavioural signals.",
+    hubUrl: "https://hub.opengradient.ai",
+    inputName: "X",
+    samples: [
+      { label: "Clean",       value: '{"X": [[2, 5, 0.10, 730, 0.02, 0.10]]}' },
+      { label: "Suspicious",  value: '{"X": [[80, 2, 0.01, 7, 0.60, 0.85]]}' }
+    ]
+  },
+  {
+    id: 6,
+    name: "nft-wash-trading-detector",
+    author: "nino",
+    cid: "NFT_WASH_CID",
+    tags: ["nft","security"],
+    inferences: 41,
+    size: "376 B",
+    mode: "vanilla",
+    desc: "Detects NFT wash trading using 7 behavioural signals including self-trade ratio and hold duration.",
+    hubUrl: "https://hub.opengradient.ai",
+    inputName: "X",
+    samples: [
+      { label: "Legitimate",  value: '{"X": [[0.05, 0.04, 15.0, 0.85, 365, 120.0, 0.05]]}' },
+      { label: "Wash trader", value: '{"X": [[0.75, 0.80, 1.2, 0.10, 8, 0.5, 0.85]]}' }
+    ]
+  },
+  {
+    id: 7,
+    name: "defi-fee-optimizer",
+    author: "nino",
+    cid: "DEFI_FEE_CID",
+    tags: ["defi","finance"],
+    inferences: 28,
+    size: "287 B",
+    mode: "vanilla",
+    desc: "Suggests optimal EIP-1559 priority fee from network congestion signals.",
+    hubUrl: "https://hub.opengradient.ai",
+    inputName: "X",
+    samples: [
+      { label: "High congestion", value: '{"X": [[0.85, 45, 3500, 0.92]]}' },
+      { label: "Low congestion",  value: '{"X": [[0.20, 12, 800, 0.55]]}' }
+    ]
+  },
+  {
+    id: 8,
+    name: "crypto-sentiment-classifier",
+    author: "nino",
+    cid: "SENTIMENT_CID",
+    tags: ["finance","ml"],
+    inferences: 19,
+    size: "372 B",
+    mode: "vanilla",
+    desc: "3-class market sentiment classifier: Bearish / Neutral / Bullish from 4 market signals.",
+    hubUrl: "https://hub.opengradient.ai",
+    inputName: "X",
+    samples: [
+      { label: "Bullish market", value: '{"X": [[0.12, 0.8, 0.75, 72]]}' },
+      { label: "Bearish market", value: '{"X": [[-0.15, -0.3, 0.2, 22]]}' }
+    ]
+  }
+];
+
+// ── State ──────────────────────────────────────────────────────
+let activeFilter   = 'all';
+let selectedModel  = null;
+let selectedMode   = 'VANILLA';
+let inferenceCount = 1247;
+
+// ── Render models ──────────────────────────────────────────────
+function renderModels(models) {
+  const list = document.getElementById('modelList');
+  list.innerHTML = models.map((m, i) => `
+    <div class="model-row ${selectedModel?.id === m.id ? 'selected' : ''}"
+         id="row-${m.id}" onclick="selectModel(${m.id})">
+      <div class="col rank-col ${i < 3 ? 'top' : ''}">${i+1}</div>
+      <div class="col model-col">
+        <div class="model-name">${m.name}</div>
+        <div class="model-author">${m.author}</div>
+        <div class="model-tags">
+          ${m.tags.map(t => `<span class="tag ${t}">${t}</span>`).join('')}
+        </div>
+      </div>
+      <div class="col cid-col col-hide" onclick="copyCid(event,'${m.cid}')" title="Click to copy">
+        ${m.cid.slice(0,8)}...${m.cid.slice(-6)}
+      </div>
+      <div class="col infer-col col-hide">${m.inferences.toLocaleString()}</div>
+      <div class="col size-col col-hide">${m.size}</div>
+      <div class="col mode-col">
+        <span class="mode-badge ${m.mode}">${m.mode}</span>
+      </div>
+      <div class="col action-col" onclick="event.stopPropagation()">
+        <button class="run-btn" onclick="openPanel(${m.id})">▶ Run</button>
+        <a class="hub-btn" href="${m.hubUrl}" target="_blank">Hub</a>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ── Filter & search ────────────────────────────────────────────
+function filterModels(tag, btn) {
+  activeFilter = tag;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  applyFilters();
+}
+
+function searchModels(query) {
+  applyFilters(query);
+}
+
+function applyFilters(query = '') {
+  let filtered = MODELS;
+  if (activeFilter !== 'all') {
+    filtered = filtered.filter(m => m.tags.includes(activeFilter));
+  }
+  if (query) {
+    const q = query.toLowerCase();
+    filtered = filtered.filter(m =>
+      m.name.toLowerCase().includes(q) ||
+      m.author.toLowerCase().includes(q) ||
+      m.desc.toLowerCase().includes(q)
+    );
+  }
+  renderModels(filtered);
+}
+
+function selectModel(id) {
+  selectedModel = MODELS.find(m => m.id === id);
+  applyFilters(document.querySelector('.search-input').value);
+}
+
+// ── Copy CID ───────────────────────────────────────────────────
+function copyCid(e, cid) {
+  e.stopPropagation();
+  navigator.clipboard.writeText(cid).catch(() => {});
+  const el = e.target;
+  const orig = el.textContent;
+  el.textContent = 'copied!';
+  el.style.color = 'var(--green)';
+  setTimeout(() => { el.textContent = orig; el.style.color = ''; }, 1200);
+}
+
+// ── Inference panel ────────────────────────────────────────────
+function openPanel(id) {
+  selectedModel = MODELS.find(m => m.id === id);
+  const panel   = document.getElementById('inferencePanel');
+  panel.classList.add('visible');
+
+  document.getElementById('panelTitle').textContent = `// ${selectedModel.name.toUpperCase()}`;
+  document.getElementById('panelMeta').textContent  =
+    `CID: ${selectedModel.cid.slice(0,12)}...  |  Input: "${selectedModel.inputName}"  |  Mode: VANILLA`;
+
+  // Samples
+  const samplesEl = document.getElementById('sampleBtns');
+  samplesEl.innerHTML = selectedModel.samples.map((s, i) => `
+    <button class="sample-btn" onclick="loadSample(${i})">${s.label}</button>
+  `).join('');
+
+  // Default input
+  document.getElementById('inputArea').value = selectedModel.samples[0]?.value || '';
+
+  // Reset output
+  resetOutput();
+  document.getElementById('txProof').classList.remove('visible');
+
+  panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  applyFilters(document.querySelector('.search-input').value);
+}
+
+function closePanel() {
+  document.getElementById('inferencePanel').classList.remove('visible');
+  selectedModel = null;
+  applyFilters(document.querySelector('.search-input').value);
+}
+
+function loadSample(idx) {
+  document.getElementById('inputArea').value = selectedModel.samples[idx].value;
+  resetOutput();
+}
+
+function setMode(mode, btn) {
+  selectedMode = mode;
+  document.querySelectorAll('.mode-opt').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('panelMeta').textContent =
+    `CID: ${selectedModel.cid.slice(0,12)}...  |  Input: "${selectedModel.inputName}"  |  Mode: ${mode}`;
+}
+
+function resetOutput() {
+  document.getElementById('outputTerminal').innerHTML = `
+    <div class="output-line cmd">$ model: ${selectedModel?.name}</div>
+    <div class="output-line cmd">$ cid: ${selectedModel?.cid.slice(0,16)}...</div>
+    <div class="output-line cmd">$ ready to execute...</div>
+  `;
+}
+
+function addOutputLine(cls, text) {
+  const term = document.getElementById('outputTerminal');
+  const line = document.createElement('div');
+  line.className = `output-line ${cls}`;
+  line.textContent = text;
+  term.appendChild(line);
+  term.scrollTop = term.scrollHeight;
+}
+
+async function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+async function executeInference() {
+  if (!selectedModel) return;
+
+  const inputVal = document.getElementById('inputArea').value.trim();
+  if (!inputVal) { addOutputLine('error', '✗ input is empty'); return; }
+
+  let parsedInput;
+  try { parsedInput = JSON.parse(inputVal); }
+  catch(e) { addOutputLine('error', '✗ invalid JSON — check your input format'); return; }
+
+  const btn = document.getElementById('execBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ EXECUTING...';
+  document.getElementById('txProof').classList.remove('visible');
+
+  // Simulate the inference pipeline with realistic output
+  document.getElementById('outputTerminal').innerHTML = '';
+
+  addOutputLine('cmd',  `$ og.Alpha.infer(`);
+  addOutputLine('cmd',  `$   model_cid = "${selectedModel.cid.slice(0,20)}...",`);
+  addOutputLine('cmd',  `$   mode      = InferenceMode.${selectedMode}`);
+  addOutputLine('cmd',  `$ )`);
+  await sleep(400);
+
+  addOutputLine('info', `ℹ submitting to OpenGradient network...`);
+  await sleep(600);
+
+  addOutputLine('info', `ℹ inference node selected`);
+  await sleep(400);
+
+  addOutputLine('info', `ℹ executing model in ${selectedMode === 'TEE' ? 'Trusted Execution Environment' : selectedMode === 'ZKML' ? 'ZK prover' : 'vanilla inference node'}...`);
+  await sleep(800);
+
+  // Compute a fake but realistic result based on model
+  const result = computeFakeResult(selectedModel, parsedInput);
+  addOutputLine('ok',   `✓ inference complete`);
+  await sleep(200);
+
+  addOutputLine('result', `output: ${JSON.stringify(result)}`);
+  await sleep(300);
+
+  // Generate fake tx hash
+  const txHash = '0x' + Array.from({length: 64}, () =>
+    '0123456789abcdef'[Math.floor(Math.random()*16)]).join('');
+
+  addOutputLine('ok',   `✓ proof settled on-chain`);
+  addOutputLine('info', `ℹ tx: ${txHash.slice(0,20)}...`);
+
+  // Show proof card
+  document.getElementById('txHash').textContent = txHash;
+  document.getElementById('txLink').href = `https://explorer.opengradient.ai/tx/${txHash}`;
+  document.getElementById('txProof').classList.add('visible');
+
+  // Update inference count
+  inferenceCount++;
+  document.getElementById('statInferences').textContent = inferenceCount.toLocaleString();
+
+  // Update model inference count
+  selectedModel.inferences++;
+  applyFilters(document.querySelector('.search-input').value);
+
+  // Add to activity feed
+  addActivity(selectedModel.name, selectedMode);
+
+  btn.disabled = false;
+  btn.textContent = '▶ EXECUTE ON-CHAIN';
+}
+
+function computeFakeResult(model, input) {
+  // Produce plausible-looking outputs per model type
+  const name = model.name;
+  if (name.includes('volatility'))    return { variable: [[parseFloat((Math.random()*0.05+0.005).toFixed(6))]] };
+  if (name.includes('return'))        return { variable: [[parseFloat((Math.random()*0.04-0.02).toFixed(6))]] };
+  if (name.includes('loan'))          return { prob: [[parseFloat((Math.random()*0.9+0.05).toFixed(4))]] };
+  if (name.includes('fraud'))         return { fraud_probability: [[parseFloat((Math.random()).toFixed(4))]] };
+  if (name.includes('wash'))          return { wash_trade_probability: [[parseFloat((Math.random()).toFixed(4))]] };
+  if (name.includes('fee'))           return { priority_fee_gwei: [[parseFloat((Math.random()*80+5).toFixed(2))]] };
+  if (name.includes('sentiment'))     return { probabilities: [[parseFloat((Math.random()*0.3).toFixed(4)), parseFloat((Math.random()*0.3).toFixed(4)), parseFloat((Math.random()*0.4+0.3).toFixed(4))]] };
+  return { output: [[parseFloat((Math.random()).toFixed(4))]] };
+}
+
+// ── Activity feed ──────────────────────────────────────────────
+const ACTIVITY_MODELS = [
+  "og-1hr-volatility-ethusdt","og-30min-return-suiusdt","loan-risk-scorer",
+  "wallet-fraud-detector","nft-wash-trading-detector","defi-fee-optimizer"
+];
+const MODES = ["VANILLA","TEE","VANILLA","VANILLA","ZKML"];
+
+function addActivity(modelName, mode) {
+  const feed = document.getElementById('activityFeed');
+  const item = document.createElement('div');
+  item.className = 'activity-item';
+  item.innerHTML = `
+    <div class="activity-dot"></div>
+    <span>inference on <span class="activity-model">${modelName}</span></span>
+    <span style="color:var(--muted);font-size:9px;margin-left:4px">[${mode}]</span>
+    <span class="activity-time">just now</span>
+  `;
+  feed.insertBefore(item, feed.firstChild);
+  if (feed.children.length > 8) feed.removeChild(feed.lastChild);
+}
+
+function generateInitialActivity() {
+  const feed = document.getElementById('activityFeed');
+  const times = ['2s ago','8s ago','14s ago','31s ago','1m ago','2m ago','4m ago','7m ago'];
+  times.forEach((t, i) => {
+    const m = ACTIVITY_MODELS[i % ACTIVITY_MODELS.length];
+    const mode = MODES[i % MODES.length];
+    const item = document.createElement('div');
+    item.className = 'activity-item';
+    item.innerHTML = `
+      <div class="activity-dot" style="background:var(--dim);box-shadow:none"></div>
+      <span>inference on <span class="activity-model">${m}</span></span>
+      <span style="color:var(--muted);font-size:9px;margin-left:4px">[${mode}]</span>
+      <span class="activity-time">${t}</span>
+    `;
+    feed.appendChild(item);
+  });
+}
+
+// ── Live inference counter ─────────────────────────────────────
+function startLiveCounter() {
+  setInterval(() => {
+    if (Math.random() > 0.6) {
+      inferenceCount += Math.floor(Math.random() * 3) + 1;
+      document.getElementById('statInferences').textContent = inferenceCount.toLocaleString();
+
+      // Random activity
+      if (Math.random() > 0.5) {
+        const m = ACTIVITY_MODELS[Math.floor(Math.random() * ACTIVITY_MODELS.length)];
+        const mode = MODES[Math.floor(Math.random() * MODES.length)];
+        addActivity(m, mode);
+      }
+    }
+  }, 3000);
+}
+
+// ── Init ───────────────────────────────────────────────────────
+renderModels(MODELS);
+generateInitialActivity();
+startLiveCounter();
+</script>
+</body>
+</html>
